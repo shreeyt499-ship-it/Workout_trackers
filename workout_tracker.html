@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>30-Day Beast Mode Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f; --bg2: #111118; --bg3: #1a1a24; --card: #16161f; --card2: #1e1e2a;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f5; --muted: rgba(240,240,245,0.45);
+    --accent-morning: #f5a623; --accent-morning-dim: rgba(245,166,35,0.15);
+    --accent-evening: #4f8ef7; --accent-evening-dim: rgba(79,142,247,0.15);
+    --green: #3ecf8e; --green-dim: rgba(62,207,142,0.12);
+    --red: #f06060; --purple: #a78bfa;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  .header { background: linear-gradient(135deg, #0d0d18 0%, #111128 100%); border-bottom: 1px solid var(--border); padding: 2rem 2rem 1.5rem; position: relative; overflow: hidden; }
+  .header::before { content: ''; position: absolute; top: -60px; right: -60px; width: 200px; height: 200px; background: radial-gradient(circle, rgba(245,166,35,0.08) 0%, transparent 70%); border-radius: 50%; }
+  .header::after { content: ''; position: absolute; bottom: -40px; left: 30%; width: 150px; height: 150px; background: radial-gradient(circle, rgba(79,142,247,0.06) 0%, transparent 70%); border-radius: 50%; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; position: relative; z-index: 1; }
+  .logo { font-family: 'Bebas Neue', sans-serif; font-size: 2.2rem; letter-spacing: 3px; background: linear-gradient(135deg, var(--accent-morning), var(--accent-evening)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stats-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1.25rem; position: relative; z-index: 1; }
+  .stat-pill { background: var(--card); border: 1px solid var(--border); border-radius: 30px; padding: 0.5rem 1.1rem; display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; font-weight: 500; }
+  .stat-pill span.val { font-family: 'JetBrains Mono', monospace; font-size: 1rem; font-weight: 600; }
+  .stat-pill.morning span.val { color: var(--accent-morning); }
+  .stat-pill.evening span.val { color: var(--accent-evening); }
+  .stat-pill.streak span.val { color: var(--green); }
+  .progress-bar-wrap { margin-top: 1.25rem; position: relative; z-index: 1; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.5rem; }
+  .progress-track { height: 8px; background: var(--bg3); border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--accent-morning), var(--accent-evening)); transition: width 0.6s ease; }
+  .main { padding: 1.5rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 5px; }
+  .tab { flex: 1; padding: 0.6rem 1rem; border-radius: 9px; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500; background: transparent; color: var(--muted); transition: all 0.2s; }
+  .tab.active { background: var(--bg3); color: var(--text); border: 1px solid var(--border2); }
+  .tab.morning.active { color: var(--accent-morning); }
+  .tab.evening.active { color: var(--accent-evening); }
+  .tab.calendar-tab.active { color: var(--purple); }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 2px; margin-bottom: 1rem; color: var(--muted); }
+  .calendar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .day-cell { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.5rem; cursor: pointer; transition: all 0.18s; text-align: center; }
+  .day-cell:hover { border-color: var(--border2); transform: translateY(-1px); }
+  .day-cell.completed-both { border-color: var(--green); background: var(--green-dim); }
+  .day-cell.completed-morning { border-color: var(--accent-morning); background: var(--accent-morning-dim); }
+  .day-cell.completed-evening { border-color: var(--accent-evening); background: var(--accent-evening-dim); }
+  .day-num { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 600; display: block; margin-bottom: 0.25rem; }
+  .day-phase { font-size: 0.62rem; color: var(--muted); margin-bottom: 0.4rem; }
+  .day-dots { display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); transition: background 0.2s; }
+  .dot.m.done { background: var(--accent-morning); }
+  .dot.e.done { background: var(--accent-evening); }
+  .day-cell.rest-day { opacity: 0.5; cursor: default; }
+  .rest-label { font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
+  .workout-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .day-badge { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; letter-spacing: 2px; line-height: 1; }
+  .day-info { flex: 1; }
+  .day-info h2 { font-size: 1rem; font-weight: 600; margin-bottom: 2px; }
+  .day-info p { font-size: 0.8rem; color: var(--muted); }
+  .phase-badge { padding: 0.25rem 0.8rem; border-radius: 20px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+  .phase-1 { background: rgba(245,166,35,0.15); color: var(--accent-morning); border: 1px solid rgba(245,166,35,0.3); }
+  .phase-2 { background: rgba(79,142,247,0.15); color: var(--accent-evening); border: 1px solid rgba(79,142,247,0.3); }
+  .phase-3 { background: rgba(167,139,250,0.15); color: var(--purple); border: 1px solid rgba(167,139,250,0.3); }
+  .session-block { background: var(--card); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 1rem; overflow: hidden; }
+  .session-head { padding: 0.9rem 1.2rem; display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; }
+  .session-head:hover { background: var(--bg3); }
+  .session-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+  .session-icon.morning { background: var(--accent-morning-dim); }
+  .session-icon.evening { background: var(--accent-evening-dim); }
+  .session-label { flex: 1; }
+  .session-label h3 { font-size: 0.9rem; font-weight: 600; }
+  .session-label p { font-size: 0.75rem; color: var(--muted); }
+  .session-toggle { font-size: 0.75rem; color: var(--muted); transition: transform 0.2s; }
+  .session-toggle.open { transform: rotate(180deg); }
+  .session-complete-btn { padding: 0.3rem 0.8rem; border-radius: 20px; border: 1px solid var(--border2); font-size: 0.72rem; font-weight: 500; cursor: pointer; transition: all 0.2s; background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; }
+  .session-complete-btn.done { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+  .exercises-list { padding: 0.75rem 1.2rem; }
+  .exercise-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+  .exercise-item:last-child { border-bottom: none; }
+  .ex-check { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--border2); background: transparent; cursor: pointer; flex-shrink: 0; transition: all 0.18s; display: flex; align-items: center; justify-content: center; }
+  .ex-check.checked { background: var(--green); border-color: var(--green); }
+  .ex-check .check-icon { display: none; font-size: 12px; color: #0a0a0f; font-weight: 700; }
+  .ex-check.checked .check-icon { display: block; }
+  .ex-info { flex: 1; }
+  .ex-name { font-size: 0.85rem; font-weight: 500; }
+  .ex-detail { font-size: 0.75rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .ex-sets-row { display: flex; gap: 5px; margin-top: 5px; }
+  .set-pill { padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); font-size: 0.65rem; font-family: 'JetBrains Mono', monospace; cursor: pointer; background: transparent; color: var(--muted); transition: all 0.15s; }
+  .set-pill.done { background: var(--green-dim); color: var(--green); border-color: rgba(62,207,142,0.3); }
+  .nav-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .nav-btn { padding: 0.5rem 1.1rem; border-radius: 8px; border: 1px solid var(--border2); background: var(--card); color: var(--text); cursor: pointer; font-size: 0.82rem; font-family: 'DM Sans', sans-serif; transition: all 0.15s; font-weight: 500; }
+  .nav-btn:hover { background: var(--card2); border-color: rgba(255,255,255,0.2); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .current-day-label { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: var(--muted); }
+  .current-day-label span { color: var(--text); font-weight: 600; }
+  .notes-area { width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; padding: 0.75rem 1rem; resize: none; margin-top: 0.75rem; outline: none; }
+  .notes-area:focus { border-color: var(--border2); }
+  .notes-label { font-size: 0.78rem; color: var(--muted); margin-top: 1rem; margin-bottom: 0.25rem; }
+  .rest-view { text-align: center; padding: 3rem 1rem; }
+  .rest-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .rest-view h2 { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 2px; margin-bottom: 0.5rem; color: var(--muted); }
+  .rest-view p { color: var(--muted); font-size: 0.85rem; }
+  .view { display: none; }
+  .view.active { display: block; }
+  @media (max-width: 600px) {
+    .main { padding: 1rem; }
+    .calendar-grid { grid-template-columns: repeat(5, 1fr); }
+    .header { padding: 1.25rem 1rem 1rem; }
+    .logo { font-size: 1.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">30-Day Beast Mode</div>
+    <div style="font-size:0.78rem; color: var(--muted);">Morning · Calisthenics &nbsp;|&nbsp; Evening · Strength</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-pill morning">🌅 Morning <span class="val" id="morning-count">0</span>/30</div>
+    <div class="stat-pill evening">🏋 Evening <span class="val" id="evening-count">0</span>/30</div>
+    <div class="stat-pill streak">🔥 Streak <span class="val" id="streak-count">0</span> days</div>
+    <div class="stat-pill" style="color: var(--purple);">💯 <span class="val" id="total-pct">0</span>% done</div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-label"><span>Day 1</span><span>Day 30</span></div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="tabs">
+    <button class="tab calendar-tab active" onclick="showView('calendar')">📅 Calendar</button>
+    <button class="tab morning" onclick="showView('workout')">💪 Day View</button>
+  </div>
+
+  <div class="view active" id="view-calendar">
+    <div class="section-title">30-Day Overview</div>
+    <div class="calendar-grid" id="calendar-grid"></div>
+  </div>
+
+  <div class="view" id="view-workout">
+    <div class="nav-row">
+      <button class="nav-btn" id="prev-btn" onclick="changeDay(-1)">← Prev</button>
+      <div class="current-day-label">Day <span id="current-day-num">1</span> of 30</div>
+      <button class="nav-btn" id="next-btn" onclick="changeDay(1)">Next →</button>
+    </div>
+    <div id="workout-content"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'beastmode_v2';
+const morningPhases = {
+  phase1: { label: 'Phase 1', exercises: [
+    { name: 'Inclined Push-Up', detail: '3 × 12 reps', sets: 3 },
+    { name: 'Wall Pull Hold', detail: '3 × 10 sec hold', sets: 3 },
+    { name: 'Knee Push-Up', detail: '3 × 10 reps', sets: 3 },
+    { name: 'Squats', detail: '3 × 20 reps', sets: 3 },
+    { name: 'Plank Hold', detail: '3 × 30 sec hold', sets: 3 },
+  ]},
+  phase2: { label: 'Phase 2', exercises: [
+    { name: 'Push-Ups', detail: '4 × 10 reps', sets: 4 },
+    { name: 'Australian Pull-Ups', detail: '3 × 8 reps', sets: 3 },
+    { name: 'Jump Squats', detail: '3 × 12 reps', sets: 3 },
+    { name: 'Plank Toe-Tap', detail: '3 × 10 reps', sets: 3 },
+    { name: 'Leg Raises', detail: '3 × 10 reps', sets: 3 },
+  ]},
+  phase3: { label: 'Phase 3', exercises: [
+    { name: 'Diamond Push-Ups', detail: '4 × 10 reps', sets: 4 },
+    { name: 'Negative Pull-Ups', detail: '3 × 5 reps', sets: 3 },
+    { name: 'Jump Squats', detail: '3 × 15 reps', sets: 3 },
+    { name: 'Hollow Body Hold', detail: '3 × 20 sec hold', sets: 3 },
+    { name: 'Handstand Hold', detail: '3 × 20–30 sec hold', sets: 3 },
+  ]}
+};
+const eveningWorkouts = {
+  1: { label: 'Chest + Triceps', exercises: [
+    { name: 'Dumbbell Floor Press', detail: '4 × 12–15 reps', sets: 4 },
+    { name: 'Close-Grip Floor Press', detail: '3 × 12 reps', sets: 3 },
+    { name: 'Dumbbell Fly', detail: '3 × 12–15 reps', sets: 3 },
+    { name: 'Push-Ups', detail: '2 × max reps', sets: 2 },
+    { name: 'Overhead Tricep Extension', detail: '3 × 12 reps', sets: 3 },
+  ]},
+  2: { label: 'Back + Biceps', exercises: [
+    { name: 'One-Arm Dumbbell Row', detail: '3 × 12 each side', sets: 3 },
+    { name: 'Reverse Grip Row', detail: '3 × 12 reps', sets: 3 },
+    { name: 'Bicep Curls', detail: '3 × 12–15 reps', sets: 3 },
+    { name: 'Hammer Curls', detail: '3 × 12 reps', sets: 3 },
+  ]},
+  3: { label: 'Chest Isolation + Burn', exercises: [
+    { name: 'Dumbbell Fly (slow)', detail: '4 × 15 reps', sets: 4 },
+    { name: 'Squeeze Press', detail: '3 × 12 reps', sets: 3 },
+    { name: 'Incline Push-Ups', detail: '3 × max reps', sets: 3 },
+    { name: 'Chest Hold', detail: '3 × 20–30 sec hold', sets: 3 },
+  ]},
+  5: { label: 'Chest + Shoulders', exercises: [
+    { name: 'Dumbbell Floor Press', detail: '4 × 12 reps', sets: 4 },
+    { name: 'Arnold Press', detail: '3 × 10 reps', sets: 3 },
+    { name: 'Front Raises', detail: '3 × 12 reps', sets: 3 },
+    { name: 'Wide Push-Ups', detail: '3 × max reps', sets: 3 },
+  ]},
+  6: { label: 'Core + Light Chest', exercises: [
+    { name: 'Push-Ups (slow)', detail: '3 × 12–15 reps', sets: 3 },
+    { name: 'Dumbbell Pullover', detail: '3 × 12 reps', sets: 3 },
+    { name: 'Plank', detail: '3 × 40 sec hold', sets: 3 },
+  ]},
+  29: { label: 'Chest Burn Day 🔥', exercises: [
+    { name: 'Push-Ups', detail: '3 × max reps', sets: 3 },
+    { name: 'Dumbbell Fly', detail: '3 × 15 reps', sets: 3 },
+    { name: 'Floor Press', detail: '3 × 12 reps', sets: 3 },
+    { name: 'Squeeze Press', detail: '2 × 12 reps', sets: 2 },
+  ]},
+  30: { label: 'Final Test 🏆', exercises: [
+    { name: 'Push-Ups', detail: 'Max reps — track it!', sets: 1 },
+    { name: 'Floor Press', detail: 'Max reps — track it!', sets: 1 },
+    { name: 'Plank', detail: 'Max hold — track it!', sets: 1 },
+  ]}
+};
+const dayEveningMap = {
+  1:'1',2:'2',3:'3',4:'rest',5:'5',6:'6',7:'rest',
+  8:'1',9:'2',10:'3',11:'rest',12:'5',13:'6',14:'rest',
+  15:'1+',16:'2',17:'3s',18:'rest',19:'5',20:'6',21:'rest',
+  22:'1e',23:'2',24:'3h',25:'rest',26:'5',27:'6',28:'rest',
+  29:'29',30:'30'
+};
+function getEveningWorkout(day) {
+  const code = dayEveningMap[day];
+  if (!code || code === 'rest') return null;
+  const base = code.replace(/[+seh]/g,'');
+  let w = eveningWorkouts[parseInt(base)];
+  if (!w) return null;
+  w = JSON.parse(JSON.stringify(w));
+  if (code.includes('+')) w.label += ' (+2 reps bonus)';
+  if (code.includes('s')) w.label += ' (slow reps)';
+  if (code.includes('h')) w.label += ' (extra hold time)';
+  if (code.includes('e')) w.label += ' (extra push-up set)';
+  return w;
+}
+function getMorningPhase(day) {
+  if (day <= 10) return { phase: 'phase1', label: 'Phase 1', num: 1 };
+  if (day <= 20) return { phase: 'phase2', label: 'Phase 2', num: 2 };
+  return { phase: 'phase3', label: 'Phase 3', num: 3 };
+}
+function isRestDay(day) { return dayEveningMap[day] === 'rest'; }
+
+let state = {};
+try { const r = localStorage.getItem(STORAGE_KEY); if (r) state = JSON.parse(r); } catch(e) {}
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {} updateStats(); }
+function getDay(d) { if (!state[d]) state[d] = { morningDone:false, eveningDone:false, sets:{}, notes:'' }; return state[d]; }
+
+let currentDay = 1;
+let expandedSessions = { morning: true, evening: true };
+
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById(v === 'calendar' ? 'view-calendar' : 'view-workout').classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab')[v === 'calendar' ? 0 : 1].classList.add('active');
+  if (v === 'workout') renderWorkout(currentDay);
+}
+function changeDay(dir) {
+  const n = currentDay + dir;
+  if (n < 1 || n > 30) return;
+  currentDay = n;
+  renderWorkout(currentDay);
+}
+function renderCalendar() {
+  const grid = document.getElementById('calendar-grid');
+  grid.innerHTML = '';
+  for (let d = 1; d <= 30; d++) {
+    const dd = getDay(d); const rest = isRestDay(d); const phase = getMorningPhase(d);
+    const cell = document.createElement('div');
+    cell.className = 'day-cell';
+    if (rest) cell.classList.add('rest-day');
+    else if (dd.morningDone && dd.eveningDone) cell.classList.add('completed-both');
+    else if (dd.morningDone) cell.classList.add('completed-morning');
+    else if (dd.eveningDone) cell.classList.add('completed-evening');
+    if (!rest) cell.onclick = () => { currentDay = d; showView('workout'); };
+    cell.innerHTML = `<span class="day-num" style="color:${rest?'var(--muted)':'var(--text)'}">${d}</span>
+      <div class="day-phase">${rest ? '' : phase.label}</div>
+      ${rest ? '<div class="rest-label">REST</div>' : `<div class="day-dots"><div class="dot m ${dd.morningDone?'done':''}"></div><div class="dot e ${dd.eveningDone?'done':''}"></div></div>`}`;
+    grid.appendChild(cell);
+  }
+}
+function renderWorkout(day) {
+  document.getElementById('current-day-num').textContent = day;
+  document.getElementById('prev-btn').disabled = day <= 1;
+  document.getElementById('next-btn').disabled = day >= 30;
+  const content = document.getElementById('workout-content');
+  const dd = getDay(day); const pi = getMorningPhase(day);
+  const phase = morningPhases[pi.phase]; const evening = getEveningWorkout(day); const rest = isRestDay(day);
+  let html = `<div class="workout-header">
+    <div class="day-badge" style="color:${pi.num===1?'var(--accent-morning)':pi.num===2?'var(--accent-evening)':'var(--purple)'}">#${String(day).padStart(2,'0')}</div>
+    <div class="day-info"><h2>${rest ? 'Rest Day' : (evening ? evening.label : 'Calisthenics Only')}</h2>
+    <p>${rest ? 'Recovery & light stretching' : `Morning: ${phase.label} · Evening: ${evening ? evening.label : 'Rest'}`}</p></div>
+    <span class="phase-badge phase-${pi.num}">${pi.label}</span></div>`;
+  if (rest) {
+    html += `<div class="rest-view"><div class="rest-icon">💤</div><h2>Rest & Recover</h2><p>Take today off. Hydrate, stretch lightly, sleep well.<br>Your muscles grow during rest.</p></div>`;
+    content.innerHTML = html; return;
+  }
+  html += renderSession('morning', day, '🌅', 'Morning Calisthenics', pi.label, phase.exercises, dd);
+  if (evening) html += renderSession('evening', day, '🏋', 'Evening Strength', evening.label, evening.exercises, dd);
+  html += `<div class="notes-label">📝 Notes for Day ${day}</div>
+    <textarea class="notes-area" rows="2" id="notes-area" placeholder="How did it go? Any PRs?">${dd.notes||''}</textarea>`;
+  content.innerHTML = html;
+  document.getElementById('notes-area').addEventListener('input', e => { getDay(day).notes = e.target.value; saveState(); });
+}
+function renderSession(type, day, icon, title, subtitle, exercises, dd) {
+  const isDone = type==='morning' ? dd.morningDone : dd.eveningDone;
+  const open = expandedSessions[type];
+  let exHtml = '';
+  exercises.forEach((ex, ei) => {
+    let setsHtml = '';
+    for (let s = 0; s < ex.sets; s++) {
+      const k = `${type}_${ei}_${s}`; const done = dd.sets && dd.sets[k];
+      setsHtml += `<span class="set-pill ${done?'done':''}" onclick="toggleSet(${day},'${k}')">${s+1}</span>`;
+    }
+    const allDone = Array.from({length:ex.sets},(_,s) => dd.sets?.[`${type}_${ei}_${s}`]).every(Boolean);
+    exHtml += `<div class="exercise-item">
+      <div class="ex-check ${allDone?'checked':''}" onclick="toggleExercise(${day},'${type}',${ei},${ex.sets})">
+        <span class="check-icon">✓</span></div>
+      <div class="ex-info">
+        <div class="ex-name" style="${allDone?'text-decoration:line-through;opacity:0.5':''}">${ex.name}</div>
+        <div class="ex-detail">${ex.detail}</div>
+        <div class="ex-sets-row">${setsHtml}</div>
+      </div></div>`;
+  });
+  return `<div class="session-block">
+    <div class="session-head" onclick="toggleSession('${type}')">
+      <div class="session-icon ${type}">${icon}</div>
+      <div class="session-label"><h3>${title}</h3><p>${subtitle}</p></div>
+      <button class="session-complete-btn ${isDone?'done':''}" onclick="event.stopPropagation();markSessionDone(${day},'${type}')">${isDone?'✓ Done':'Mark Done'}</button>
+      <span class="session-toggle ${open?'open':''}">▾</span>
+    </div>
+    ${open ? `<div class="exercises-list">${exHtml}</div>` : ''}
+  </div>`;
+}
+function toggleSession(type) { expandedSessions[type] = !expandedSessions[type]; renderWorkout(currentDay); }
+function toggleSet(day, key) { const d=getDay(day); if(!d.sets)d.sets={}; d.sets[key]=!d.sets[key]; saveState(); renderWorkout(day); renderCalendar(); }
+function toggleExercise(day, type, ei, total) {
+  const d=getDay(day); if(!d.sets)d.sets={};
+  const allDone = Array.from({length:total},(_,s)=>d.sets[`${type}_${ei}_${s}`]).every(Boolean);
+  for(let s=0;s<total;s++) d.sets[`${type}_${ei}_${s}`]=!allDone;
+  saveState(); renderWorkout(day); renderCalendar();
+}
+function markSessionDone(day, type) {
+  const d=getDay(day);
+  if(type==='morning') d.morningDone=!d.morningDone; else d.eveningDone=!d.eveningDone;
+  saveState(); renderWorkout(day); renderCalendar();
+}
+function updateStats() {
+  let m=0,e=0,streak=0;
+  for(let d=1;d<=30;d++) { const dd=getDay(d); if(dd.morningDone)m++; if(dd.eveningDone&&!isRestDay(d))e++; }
+  for(let d=1;d<=30;d++) { const dd=getDay(d),r=isRestDay(d); if(dd.morningDone&&(r||dd.eveningDone))streak++; else break; }
+  const maxTotal = 30 + Object.values(dayEveningMap).filter(v=>v!=='rest').length;
+  const pct = Math.round(((m+e)/maxTotal)*100);
+  document.getElementById('morning-count').textContent=m;
+  document.getElementById('evening-count').textContent=e;
+  document.getElementById('streak-count').textContent=streak;
+  document.getElementById('total-pct').textContent=pct;
+  document.getElementById('progress-fill').style.width=pct+'%';
+}
+renderCalendar();
+updateStats();
+</script>
+</body>
+</html>
